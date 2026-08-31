@@ -65,6 +65,9 @@ export async function updateSession(request: NextRequest) {
 
   // Protect /account routes
   if (pathname.startsWith('/account')) {
+    if (request.cookies.get('demo_session')?.value) {
+      return supabaseResponse
+    }
     if (!user) {
       return NextResponse.redirect(new URL('/login', request.url));
     }

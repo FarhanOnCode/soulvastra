@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSessionStore } from '@/store/sessionStore';
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-
+  const logout = useSessionStore((s) => s.logout);
   const isActive = (path: string) => pathname === path;
 
   return (
@@ -42,6 +43,10 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           
           <Link 
             href="/login" 
+            onClick={async () => {
+              logout();
+              await fetch('/api/auth/logout', { method: 'POST' });
+            }}
             style={{ 
               padding: '12px 0', 
               color: 'var(--ash)', 

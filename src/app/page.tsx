@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import './home.css';
+import { listProducts } from '@/lib/catalog';
+import ProductCard from '@/components/shop/ProductCard';
 
 export default function Home() {
   const collections = [
@@ -9,12 +11,7 @@ export default function Home() {
     { slug: 'crimson', name: 'CRIMSON', image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=85' },
   ];
 
-  const products = [
-    { slug: 'eclipse-oversized', name: 'Eclipse Oversized Tee', label: 'New Drop', category: 'Oversized', price: 1999, compareAt: 2499, image: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=85', hoverImage: 'https://images.unsplash.com/photo-1531891570158-e71b35a485bc?w=600&q=85' },
-    { slug: 'shinigami', name: 'Shinigami', label: 'Limited', category: 'Oversized', price: 1899, compareAt: null, image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&q=85', hoverImage: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&q=85' },
-    { slug: 'discipline', name: 'Discipline', label: 'Bestseller', category: 'Round Neck', price: 1299, compareAt: 1699, image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=85', hoverImage: 'https://images.unsplash.com/photo-1562157873-818bc0726f68?w=600&q=85' },
-    { slug: 'lone-warrior', name: 'Lone Warrior', label: 'New Drop', category: 'Oversized', price: 1999, compareAt: null, image: 'https://images.unsplash.com/photo-1618354691438-25bc04584c23?w=600&q=85', hoverImage: 'https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?w=600&q=85' },
-  ];
+  const products = listProducts().slice(0, 4);
 
   const features = [
     { title: 'Premium Cotton', copy: 'Heavyweight fabric that holds its shape and print.' },
@@ -95,26 +92,8 @@ export default function Home() {
             <Link href="/shop" className="btn-text">Shop All</Link>
           </div>
           <div className="grid grid-cols-4 product-grid">
-            {products.map(p => (
-              <Link href={`/product/${p.slug}`} key={p.slug} className="product-card">
-                <div className="product-image-wrapper">
-                  <div className="product-badge">{p.label}</div>
-                  <div className="card-wishlist">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                  </div>
-                  <img src={p.image} alt={p.name} className="product-image primary-img" loading="lazy" />
-                  <img src={p.hoverImage} alt={p.name} className="product-image hover-img" loading="lazy" />
-                  <button className="quick-add-btn">Quick Add</button>
-                </div>
-                <div className="product-info">
-                  <p className="product-category">{p.category}</p>
-                  <h3>{p.name}</h3>
-                  <p className="price">
-                    ₹{p.price.toLocaleString()}
-                    {p.compareAt && <span className="compare-price">₹{p.compareAt.toLocaleString()}</span>}
-                  </p>
-                </div>
-              </Link>
+            {products.map((p) => (
+              <ProductCard key={p.slug} product={p} />
             ))}
           </div>
         </div>
