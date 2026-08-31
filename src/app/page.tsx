@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import './home.css';
-import { listProducts } from '@/lib/catalog';
+import { listPublishedProducts, getHomepage } from '@/lib/db';
 import ProductCard from '@/components/shop/ProductCard';
 
+export const dynamic = 'force-dynamic';
+
 export default function Home() {
+  const hero = getHomepage();
   const collections = [
     { slug: 'shadow', name: 'SHADOW', image: 'https://images.unsplash.com/photo-1618354691438-25bc04584c23?w=800&q=85' },
     { slug: 'ronin', name: 'RONIN', image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=800&q=85' },
@@ -11,7 +14,7 @@ export default function Home() {
     { slug: 'crimson', name: 'CRIMSON', image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=85' },
   ];
 
-  const products = listProducts().slice(0, 4);
+  const products = listPublishedProducts().slice(0, 4);
 
   const features = [
     { title: 'Premium Cotton', copy: 'Heavyweight fabric that holds its shape and print.' },
@@ -25,7 +28,7 @@ export default function Home() {
     <div className="home animate-fade-in">
 
       <section className="intro-section">
-        <div className="intro-bg" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1478760329108-d9ea8f6c3c3d?w=1800&q=85)' }} />
+        <div className="intro-bg" style={{ backgroundImage: `url(${hero.imageUrl})` }} />
         <div className="intro-sun" aria-hidden="true" />
         <div className="intro-gradient" />
         <div className="intro-values" aria-hidden="true">
@@ -35,10 +38,12 @@ export default function Home() {
         </div>
         <div className="intro-content container">
           <span className="intro-eyebrow">魂 · THE SOUL VASTRA</span>
-          <h1 className="intro-title display-xl">WEAR YOUR<br/>LEGACY.</h1>
-          <p className="intro-subtitle">Premium streetwear inspired by discipline, strength and individuality.</p>
+          <h1 className="intro-title display-xl">{hero.title.split('\n').map((line, index) => (
+            <span key={line}>{index > 0 && <br />}{line}</span>
+          ))}</h1>
+          <p className="intro-subtitle">{hero.subtitle}</p>
           <div className="intro-cta">
-            <Link href="/shop" className="btn-primary">Shop Collection</Link>
+            <Link href={hero.ctaLink || '/shop'} className="btn-primary">{hero.ctaText || 'Shop Collection'}</Link>
             <Link href="/lookbook" className="btn-ghost">Explore</Link>
           </div>
         </div>

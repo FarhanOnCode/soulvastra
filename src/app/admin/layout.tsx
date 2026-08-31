@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { LayoutDashboard, ShoppingBag, Users, Package, Settings, LogOut, Tag, Layers, BarChart2, Star, Home, Ticket } from 'lucide-react';
-import { createClient } from '@/utils/supabase/client';
+import { LayoutDashboard, ShoppingBag, Users, Package, Settings, LogOut, Tag, Layers, BarChart2, Star, Home, Ticket, Truck, Store, UserCircle } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import BrandLogo from '@/components/brand/BrandLogo';
 import './admin.css';
@@ -11,13 +10,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
 
   const handleLogout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    // Also clear mock session
     document.cookie = 'admin_mock_session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+    document.cookie = 'demo_session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
     router.push('/admin/login');
     router.refresh();
   };
+
+  if (pathname === '/admin/login') {
+    return <>{children}</>;
+  }
 
   const navItems = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
@@ -30,7 +31,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
     { href: '/admin/reviews', label: 'Reviews', icon: Star },
     { href: '/admin/homepage', label: 'Homepage CMS', icon: Home },
+    { href: '/admin/shipping', label: 'Shipping', icon: Truck },
+    { href: '/admin/store-settings', label: 'Store Info', icon: Store },
     { href: '/admin/settings', label: 'Settings', icon: Settings },
+    { href: '/admin/profile', label: 'Profile', icon: UserCircle },
   ];
 
   return (

@@ -1,53 +1,46 @@
-import { createClient } from '@/utils/supabase/server';
+'use client';
+import { useEffect, useState } from 'react';
+import { storeRequest } from '@/lib/storeClient';
+import type { StoreCustomer } from '@/lib/db';
 
-export default async function AdminCustomers() {
-  const supabase = await createClient();
+export default function AdminCustomers() {
+  const [customers, setCustomers] = useState<StoreCustomer[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  let customers = [
-    { id: '1', name: 'Aryan Sharma', email: 'aryan@example.com', orders: 3, total_spent: 4500, joined: '2026-01-15' },
-  ];
-
-  try {
-    const { data } = await supabase.from('profiles').select('id, first_name, last_name, email, created_at').eq('role', 'CUSTOMER');
-    if (data && data.length > 0) {
-      customers = data.map(c => ({
-        id: c.id,
-        name: `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Unknown',
-        email: c.email,
-        orders: 0,
-        total_spent: 0,
-        joined: new Date(c.created_at).toISOString().split('T')[0]
-      }));
-    }
-  } catch (err) {}
+  useEffect(() => {
+    storeRequest<{ data: StoreCustomer[] }>('customers', 'list')
+      .then((res) => setCustomers(res.data || []))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div>
       <h1 className="mb-8">CUSTOMERS</h1>
-      
       <div className="admin-card p-0">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Orders</th>
-              <th>Total Spent</th>
-              <th>Joined Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {customers.map(c => (
-              <tr key={c.id}>
-                <td style={{ fontWeight: 'bold' }}>{c.name}</td>
-                <td>{c.email}</td>
-                <td>{c.orders}</td>
-                <td>₹{c.total_spent}</td>
-                <td>{c.joined}</td>
+        {loading ? <div style={{ padding: 32 }}>Loading...</div> : (
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Orders</th>
+                <th>Total Spent</th>
+                <th>Joined Date</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {customers.map((customer) => (
+                <tr key={customer.id}>
+                  <td style={{ fontWeight: 'bold' }}>{customer.name}</td>
+                  <td>{customer.email}</td>
+                  <td>{customer.orders}</td>
+                  <td>₹{customer.total_spent.toLocaleString()}</td>
+                  <td>{customer.joined}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

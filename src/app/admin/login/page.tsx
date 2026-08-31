@@ -19,7 +19,8 @@ export default function AdminLoginPage() {
 
     // MOCK LOGIN FOR ADMIN AS REQUESTED
     if (email === 'admin@soulvastra.demo' && password === 'Admin@123') {
-      document.cookie = "admin_mock_session=true; path=/";
+      document.cookie = 'admin_mock_session=true; path=/; max-age=86400';
+      document.cookie = 'demo_session=ADMIN; path=/; max-age=86400';
       router.push('/admin');
       return;
     }

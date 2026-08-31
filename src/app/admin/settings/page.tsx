@@ -1,44 +1,24 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { createClient } from '@/utils/supabase/client';
+import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
+import { storeRequest } from '@/lib/storeClient';
+import type { StoreSettings } from '@/lib/db';
 
 export default function AdminSettings() {
-  const [settings, setSettings] = useState({
-    taxRate: 0,
-    currency: 'INR',
-    maintenanceMode: false
-  });
+  const [settings, setSettings] = useState<StoreSettings>({ taxRate: 0, currency: 'INR', maintenanceMode: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const supabase = createClient();
-
   useEffect(() => {
-    loadSettings();
+    storeRequest<{ data: StoreSettings }>('settings', 'get')
+      .then((res) => setSettings(res.data))
+      .finally(() => setLoading(false));
   }, []);
-
-  async function loadSettings() {
-    setLoading(true);
-    const { data } = await supabase.from('store_settings').select('*').eq('key', 'general_settings').single();
-    if (data && data.value_json) {
-      setSettings(data.value_json);
-    }
-    setLoading(false);
-  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    
-    const { data: existing } = await supabase.from('store_settings').select('id').eq('key', 'general_settings').single();
-    
-    if (existing) {
-      await supabase.from('store_settings').update({ value_json: settings }).eq('key', 'general_settings');
-    } else {
-      await supabase.from('store_settings').insert([{ key: 'general_settings', value_json: settings }]);
-    }
-    
+    await storeRequest('settings', 'update', { payload: settings });
     setSaving(false);
     alert('Settings saved successfully.');
   };
@@ -58,7 +38,7 @@ export default function AdminSettings() {
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div>
             <label style={{ display: 'block', marginBottom: '8px' }}>Currency</label>
-            <select value={settings.currency} onChange={e => setSettings({...settings, currency: e.target.value})} className="form-input full-width">
+            <select value={settings.currency} onChange={(e) => setSettings({ ...settings, currency: e.target.value })} className="form-input full-width">
               <option value="INR">INR (₹)</option>
               <option value="USD">USD ($)</option>
               <option value="EUR">EUR (€)</option>
@@ -66,13 +46,12 @@ export default function AdminSettings() {
           </div>
           <div>
             <label style={{ display: 'block', marginBottom: '8px' }}>Default Tax Rate (%)</label>
-            <input type="number" step="0.01" value={settings.taxRate} onChange={e => setSettings({...settings, taxRate: parseFloat(e.target.value)})} className="form-input full-width" required />
+            <input type="number" step="0.01" value={settings.taxRate} onChange={(e) => setSettings({ ...settings, taxRate: parseFloat(e.target.value) })} className="form-input full-width" required />
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input type="checkbox" checked={settings.maintenanceMode} onChange={e => setSettings({...settings, maintenanceMode: e.target.checked})} />
+            <input type="checkbox" checked={settings.maintenanceMode} onChange={(e) => setSettings({ ...settings, maintenanceMode: e.target.checked })} />
             Enable Maintenance Mode (disables checkout)
           </label>
-
           <button type="submit" disabled={saving} className="btn-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '16px', marginTop: '16px' }}>
             <Save size={18} /> {saving ? 'Saving...' : 'Save Settings'}
           </button>

@@ -12,13 +12,15 @@ export default function ProductCard({ product }: { product: Product }) {
   const quickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    const size =
+      product.sizes.find((item) => (product.stock?.[item] ?? 1) > 0) || product.sizes[0] || 'M';
     addItem({
-      id: `${product.slug}-M`,
+      id: `${product.slug}-${size}`,
       productId: product.slug,
       name: product.name,
       price: product.price,
       image: product.images[0],
-      size: 'M',
+      size,
       quantity: 1,
     });
   };

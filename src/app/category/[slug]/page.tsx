@@ -1,14 +1,14 @@
-'use client';
 import '@/app/shop/shop.css';
-import { use } from 'react';
-import { listProducts } from '@/lib/catalog';
+import { listPublishedProducts } from '@/lib/db';
 import ProductCard from '@/components/shop/ProductCard';
 
-export default function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = use(params);
+export const dynamic = 'force-dynamic';
+
+export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const needle = slug.replace(/-/g, ' ');
-  const products = listProducts().filter(
-    (p) => p.category.toLowerCase() === needle.toLowerCase() || p.collection === slug
+  const products = listPublishedProducts().filter(
+    (product) => product.category.toLowerCase() === needle.toLowerCase() || product.collection === slug
   );
 
   return (
@@ -21,8 +21,8 @@ export default function CategoryPage({ params }: { params: Promise<{ slug: strin
         <span className="shop-count">{products.length} Styles</span>
       </div>
       <div className="shop-grid grid grid-cols-3">
-        {products.map((p) => (
-          <ProductCard key={p.slug} product={p} />
+        {products.map((product) => (
+          <ProductCard key={product.slug} product={product} />
         ))}
       </div>
     </div>

@@ -271,6 +271,7 @@
 .status-cancelled { background: rgba(196, 30, 30, 0.12); color: #f87171; }
 .status-low-stock { background: rgba(251, 146, 60, 0.12); color: #fb923c; }
 .status-out-of-stock { background: rgba(196, 30, 30, 0.15); color: var(--red); }
+.status-inactive { background: rgba(107, 107, 107, 0.2); color: var(--ash); }
 
 /* ── Forms ── */
 .admin-form {

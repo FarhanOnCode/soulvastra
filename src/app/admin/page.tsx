@@ -1,71 +1,62 @@
-import './admin.css';
+'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { createClient } from '@/utils/supabase/server';
+import { storeRequest } from '@/lib/storeClient';
+import './admin.css';
 
-export default async function AdminDashboard() {
-  const supabase = await createClient();
+type Stats = {
+  totalRevenue: number;
+  totalOrders: number;
+  totalCustomers: number;
+  lowStock: number;
+  recentOrders: Array<{ id: string; order_number: string; customer: string; date: string; status: string; total: number }>;
+};
 
-  let totalRevenue = 154200;
-  let totalOrders = 124;
-  let totalCustomers = 89;
-  let recentOrders = [
-    { id: 'NT-10482', customer: 'Aryan Sharma', date: '2026-08-14', status: 'Processing', total: 1299 },
-    { id: 'NT-10481', customer: 'Neha Patel', date: '2026-08-14', status: 'Pending', total: 2598 },
-    { id: 'NT-10480', customer: 'Rahul Kumar', date: '2026-08-13', status: 'Shipped', total: 899 }
-  ];
+function statusClass(status: string) {
+  return `status-${status.toLowerCase()}`;
+}
 
-  try {
-    const [{ count: ordersCount }, { count: customersCount }, { data: ordersData }] = await Promise.all([
-      supabase.from('orders').select('*', { count: 'exact', head: true }),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'CUSTOMER'),
-      supabase.from('orders').select('id, order_number, total_amount, created_at, status, profiles(first_name, last_name)').order('created_at', { ascending: false }).limit(5)
-    ]);
+export default function AdminDashboard() {
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [error, setError] = useState('');
 
-    if (ordersCount !== null) totalOrders = ordersCount;
-    if (customersCount !== null) totalCustomers = customersCount;
-    
-    const { data: allOrders } = await supabase.from('orders').select('total_amount').eq('payment_status', 'PAID');
-    if (allOrders) {
-      totalRevenue = allOrders.reduce((sum, o) => sum + Number(o.total_amount), 0);
-    }
+  useEffect(() => {
+    storeRequest<{ data: Stats }>('stats')
+      .then((res) => setStats(res.data))
+      .catch((err: Error) => setError(err.message));
+  }, []);
 
-    if (ordersData && ordersData.length > 0) {
-      recentOrders = ordersData.map(o => ({
-        id: o.order_number,
-        customer: (o.profiles as any) ? `${(o.profiles as any).first_name} ${(o.profiles as any).last_name}` : 'Guest',
-        date: new Date(o.created_at).toISOString().split('T')[0],
-        status: o.status,
-        total: o.total_amount
-      }));
-    }
-  } catch (err) {}
+  if (error) return <p style={{ color: 'var(--red)' }}>{error}</p>;
+  if (!stats) return <p style={{ color: 'var(--ash)' }}>Loading dashboard…</p>;
 
   return (
     <div>
       <h1 className="mb-8">DASHBOARD</h1>
-      
       <div className="dashboard-stats">
         <div className="stat-card">
           <h3>Total Revenue</h3>
-          <div className="stat-value">₹{totalRevenue.toLocaleString()}</div>
+          <div className="stat-value">₹{stats.totalRevenue.toLocaleString()}</div>
         </div>
         <div className="stat-card">
           <h3>Orders</h3>
-          <div className="stat-value">{totalOrders}</div>
+          <div className="stat-value">{stats.totalOrders}</div>
         </div>
         <div className="stat-card">
           <h3>Customers</h3>
-          <div className="stat-value">{totalCustomers}</div>
+          <div className="stat-value">{stats.totalCustomers}</div>
         </div>
         <div className="stat-card">
           <h3>Low Stock Items</h3>
-          <div className="stat-value">12</div>
+          <div className="stat-value">{stats.lowStock}</div>
         </div>
       </div>
-      
+
       <div className="mt-16">
-        <h2 className="mb-4">Recent Orders</h2>
-        <div className="stat-card" style={{padding: 0}}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <h2 className="mb-4">Recent Orders</h2>
+          <Link href="/admin/orders" className="btn-text">View all</Link>
+        </div>
+        <div className="stat-card" style={{ padding: 0 }}>
           <table className="admin-table">
             <thead>
               <tr>
@@ -77,13 +68,13 @@ export default async function AdminDashboard() {
               </tr>
             </thead>
             <tbody>
-              {[1,2,3,4,5].map(i => (
-                <tr key={i}>
-                  <td>#NT-2026-104{i}</td>
-                  <td>customer{i}@demo.com</td>
-                  <td>2026-08-14</td>
-                  <td>₹1,299</td>
-                  <td><span className="status-badge status-pending">Processing</span></td>
+              {stats.recentOrders.map((order) => (
+                <tr key={order.id}>
+                  <td>{order.order_number}</td>
+                  <td>{order.customer}</td>
+                  <td>{order.date}</td>
+                  <td>₹{order.total.toLocaleString()}</td>
+                  <td><span className={`status-badge ${statusClass(order.status)}`}>{order.status}</span></td>
                 </tr>
               ))}
             </tbody>

@@ -1,45 +1,21 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { createClient } from '@/utils/supabase/client';
-import { Check, X, Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X, Star } from 'lucide-react';
+import { storeRequest } from '@/lib/storeClient';
+import type { StoreReview } from '@/lib/db';
 
 export default function AdminReviews() {
-  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<StoreReview[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const supabase = createClient();
-
-  useEffect(() => {
-    loadReviews();
-  }, []);
 
   async function loadReviews() {
     setLoading(true);
-    const { data } = await supabase
-      .from('reviews')
-      .select('*, products(name), profiles(first_name, last_name, email)')
-      .order('created_at', { ascending: false });
-    
-    if (data) setReviews(data);
+    const res = await storeRequest<{ data: StoreReview[] }>('reviews', 'list');
+    setReviews(res.data || []);
     setLoading(false);
   }
 
-  const handleToggleApproval = async (id: string, currentStatus: boolean) => {
-    await supabase.from('reviews').update({ is_approved: !currentStatus }).eq('id', id);
-    loadReviews();
-  };
-
-  const handleToggleFeatured = async (id: string, currentStatus: boolean) => {
-    await supabase.from('reviews').update({ is_featured: !currentStatus }).eq('id', id);
-    loadReviews();
-  };
-
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this review?')) {
-      await supabase.from('reviews').delete().eq('id', id);
-      loadReviews();
-    }
-  };
+  useEffect(() => { loadReviews(); }, []);
 
   return (
     <div>
@@ -51,9 +27,7 @@ export default function AdminReviews() {
       </div>
 
       <div className="admin-table-container">
-        {loading ? (
-          <div style={{ padding: '32px', textAlign: 'center' }}>Loading...</div>
-        ) : (
+        {loading ? <div style={{ padding: '32px', textAlign: 'center' }}>Loading...</div> : (
           <table className="admin-table">
             <thead>
               <tr>
@@ -67,15 +41,15 @@ export default function AdminReviews() {
               </tr>
             </thead>
             <tbody>
-              {reviews.map(review => (
+              {reviews.map((review) => (
                 <tr key={review.id}>
                   <td>
                     <div>
-                      <strong>{review.profiles?.first_name} {review.profiles?.last_name}</strong>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--ash)' }}>{review.profiles?.email}</div>
+                      <strong>{review.customerName}</strong>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--ash)' }}>{review.customerEmail}</div>
                     </div>
                   </td>
-                  <td>{review.products?.name}</td>
+                  <td>{review.productName}</td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '2px', color: '#facc15' }}>
                       {Array(5).fill(0).map((_, i) => (
@@ -89,8 +63,8 @@ export default function AdminReviews() {
                     </p>
                   </td>
                   <td>
-                    <button 
-                      onClick={() => handleToggleApproval(review.id, review.is_approved)}
+                    <button
+                      onClick={() => storeRequest('reviews', 'update', { id: review.id, payload: { is_approved: !review.is_approved } }).then(loadReviews)}
                       className={`status-badge ${review.is_approved ? 'status-active' : 'status-inactive'}`}
                       style={{ cursor: 'pointer', border: 'none', background: review.is_approved ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)' }}
                     >
@@ -98,29 +72,22 @@ export default function AdminReviews() {
                     </button>
                   </td>
                   <td>
-                    <button 
-                      onClick={() => handleToggleFeatured(review.id, review.is_featured)}
-                      style={{ 
-                        background: 'none', border: 'none', cursor: 'pointer',
-                        color: review.is_featured ? '#facc15' : 'var(--ash)'
-                      }}
+                    <button
+                      onClick={() => storeRequest('reviews', 'update', { id: review.id, payload: { is_featured: !review.is_featured } }).then(loadReviews)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: review.is_featured ? '#facc15' : 'var(--ash)' }}
                     >
                       <Star size={18} fill={review.is_featured ? 'currentColor' : 'none'} />
                     </button>
                   </td>
                   <td>
-                    <div style={{ display: 'flex', gap: '12px' }}>
-                      <button onClick={() => handleDelete(review.id)} style={{ color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer' }}>
-                        <X size={18} />
-                      </button>
-                    </div>
+                    <button onClick={async () => { if (confirm('Delete this review?')) { await storeRequest('reviews', 'delete', { id: review.id }); loadReviews(); } }} style={{ color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer' }}>
+                      <X size={18} />
+                    </button>
                   </td>
                 </tr>
               ))}
               {reviews.length === 0 && (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', color: 'var(--ash)', padding: '32px' }}>No reviews found.</td>
-                </tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--ash)', padding: '32px' }}>No reviews found.</td></tr>
               )}
             </tbody>
           </table>

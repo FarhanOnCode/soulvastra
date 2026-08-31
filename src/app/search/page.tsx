@@ -2,14 +2,27 @@
 import '@/app/shop/shop.css';
 import { Search as SearchIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
-import { searchProducts } from '@/lib/catalog';
+import { Suspense, useEffect, useState } from 'react';
 import ProductCard from '@/components/shop/ProductCard';
+import type { Product } from '@/lib/catalog';
 
 function SearchResults() {
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || '';
-  const products = searchProducts(query);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!query) {
+      setProducts([]);
+      return;
+    }
+    setLoading(true);
+    fetch(`/api/products?q=${encodeURIComponent(query)}`)
+      .then((res) => res.json())
+      .then((data) => setProducts(data.products || []))
+      .finally(() => setLoading(false));
+  }, [query]);
 
   return (
     <div className="shop-page container mt-8 mb-16">
@@ -18,7 +31,7 @@ function SearchResults() {
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.5rem,3vw,2.5rem)', fontWeight: 600, textTransform: 'none' }}>
           {query ? `Results for "${query}"` : 'Search our store'}
         </h1>
-        {query && <p style={{ color: 'var(--ash)', marginTop: 8 }}>{products.length} products found</p>}
+        {query && <p style={{ color: 'var(--ash)', marginTop: 8 }}>{loading ? 'Searching…' : `${products.length} products found`}</p>}
       </div>
 
       <div style={{ maxWidth: 600, margin: '32px 0' }}>
@@ -30,10 +43,10 @@ function SearchResults() {
 
       {query && (
         <div className="shop-grid grid grid-cols-3">
-          {products.length === 0 ? (
+          {products.length === 0 && !loading ? (
             <p style={{ color: 'var(--ash)', gridColumn: '1/-1', padding: 64, textAlign: 'center' }}>No products match your search.</p>
-          ) : products.map((p) => (
-            <ProductCard key={p.slug} product={p} />
+          ) : products.map((product) => (
+            <ProductCard key={product.slug} product={product} />
           ))}
         </div>
       )}

@@ -1,10 +1,17 @@
 'use client';
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCartStore } from '@/store/cartStore';
 import { useOrderStore } from '@/store/orderStore';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import './checkout.css';
+
+type CheckoutConfig = {
+  shipping: { standardRate: number; freeShippingThreshold: number };
+  settings: { maintenanceMode: boolean };
+};
+
+const DRAFT_KEY = 'sv_checkout_draft';
 
 export default function CheckoutPage() {
   const { items, cartTotal, clearCart } = useCartStore();
@@ -16,12 +23,23 @@ export default function CheckoutPage() {
   const [couponApplied, setCouponApplied] = useState('');
   const [couponError, setCouponError] = useState('');
   const [orderError, setOrderError] = useState('');
+  const [config, setConfig] = useState<CheckoutConfig | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
 
+  useEffect(() => {
+    fetch('/api/checkout-config')
+      .then((res) => res.json())
+      .then((data) => setConfig(data))
+      .catch(() => setConfig(null));
+  }, []);
+
   const subtotal = typeof cartTotal === 'function' ? cartTotal() : items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const shipping = subtotal >= 999 ? 0 : 100;
-  const total = Math.max(0, subtotal + shipping - discount);
+  const threshold = config?.shipping.freeShippingThreshold ?? 999;
+  const standardRate = config?.shipping.standardRate ?? 100;
+  const shipping = subtotal >= threshold ? 0 : standardRate;
+  const codFee = paymentMethod === 'Cash on Delivery' ? 50 : 0;
+  const total = Math.max(0, subtotal + shipping + codFee - discount);
 
   const validateForm = (): string | null => {
     const form = formRef.current;
@@ -51,6 +69,10 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isProcessing) return;
+    if (config?.settings.maintenanceMode) {
+      setOrderError('Store is in maintenance mode. Checkout is temporarily disabled.');
+      return;
+    }
     const validationError = validateForm();
     if (validationError) {
       setOrderError(validationError);
@@ -61,17 +83,26 @@ export default function CheckoutPage() {
     setOrderError('');
     const formData = new FormData(e.target as HTMLFormElement);
     const address = Object.fromEntries(formData.entries()) as Record<string, string>;
+    delete address.payment;
+
+    const payload = {
+      items,
+      couponCode: couponApplied,
+      paymentMethod,
+      address,
+    };
+
+    if (paymentMethod !== 'Cash on Delivery') {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+      router.push('/checkout/pay');
+      return;
+    }
 
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items,
-          couponCode: couponApplied,
-          paymentMethod,
-          address,
-        }),
+        body: JSON.stringify({ ...payload, demoPaid: false }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to place order');
@@ -125,7 +156,11 @@ export default function CheckoutPage() {
                 </label>
               ))}
             </div>
-            <p style={{ fontSize: '0.72rem', color: 'var(--ash)', marginTop: 12 }}>Demo checkout — no real payment is charged. Try coupon WELCOME10.</p>
+            <p style={{ fontSize: '0.72rem', color: 'var(--ash)', marginTop: 12 }}>
+              {paymentMethod === 'Cash on Delivery'
+                ? 'COD places the order immediately. ₹50 collection fee applies.'
+                : 'Next step: demo payment gateway. No real money is charged.'}
+            </p>
           </form>
         </div>
 
@@ -163,6 +198,7 @@ export default function CheckoutPage() {
           <div className="summary-totals mt-8">
             <div className="summary-row"><span>Subtotal</span><span>₹{subtotal.toLocaleString()}</span></div>
             <div className="summary-row"><span>Shipping</span><span>{shipping === 0 ? 'Free' : `₹${shipping}`}</span></div>
+            {codFee > 0 && <div className="summary-row"><span>COD fee</span><span>₹{codFee}</span></div>}
             {discount > 0 && <div className="summary-row" style={{ color: '#4ade80' }}><span>Discount</span><span>−₹{discount.toLocaleString()}</span></div>}
             <div className="summary-row total-row"><span>Total</span><span>₹{total.toLocaleString()}</span></div>
           </div>
@@ -172,7 +208,11 @@ export default function CheckoutPage() {
           )}
 
           <button type="submit" form="checkout-form" className="btn-primary pay-btn mt-8" disabled={isProcessing} style={{ width: '100%', padding: 16 }}>
-            {isProcessing ? 'Placing Order...' : `Place Order — ₹${total.toLocaleString()}`}
+            {isProcessing
+              ? 'Processing...'
+              : paymentMethod === 'Cash on Delivery'
+                ? `Place COD Order — ₹${total.toLocaleString()}`
+                : `Continue to Payment — ₹${total.toLocaleString()}`}
           </button>
         </div>
       </div>

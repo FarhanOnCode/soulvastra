@@ -270,3 +270,56 @@
     font-size: 2rem;
   }
 }
+
+.payment-gateway {
+  border: 1px solid var(--border-color);
+  background: var(--charcoal);
+  padding: var(--space-8);
+}
+
+.gateway-brand {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+
+.gateway-brand em {
+  font-style: normal;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: var(--red);
+}
+
+.gateway-method {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ash);
+  margin-bottom: var(--space-6);
+}
+
+.gateway-panel p {
+  font-size: 0.8rem;
+  color: var(--silver);
+  margin: 12px 0;
+}
+
+.upi-qr {
+  width: 148px;
+  height: 148px;
+  margin: 0 auto 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  background: #111;
+}
+
+.upi-qr div {
+  background: repeating-linear-gradient(90deg, #c1121f 0 4px, transparent 4px 8px), repeating-linear-gradient(0deg, #f5f5f0 0 3px, transparent 3px 7px);
+  opacity: 0.85;
+}

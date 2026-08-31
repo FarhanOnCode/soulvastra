@@ -1,47 +1,25 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { createClient } from '@/utils/supabase/client';
+import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { storeRequest } from '@/lib/storeClient';
+import type { AdminProfile } from '@/lib/db';
 
-export default function AdminProfile() {
-  const [profile, setProfile] = useState<any>(null);
+export default function AdminProfilePage() {
+  const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const router = useRouter();
-
-  const supabase = createClient();
 
   useEffect(() => {
-    loadProfile();
+    storeRequest<{ data: AdminProfile }>('profile', 'get')
+      .then((res) => setProfile(res.data))
+      .finally(() => setLoading(false));
   }, []);
-
-  async function loadProfile() {
-    setLoading(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-      if (data) {
-        setProfile(data);
-      } else {
-        setProfile({ id: user.id, email: user.email, first_name: '', last_name: '', phone: '' });
-      }
-    } else {
-      router.push('/admin/login');
-    }
-    setLoading(false);
-  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!profile) return;
     setSaving(true);
-    
-    await supabase.from('profiles').update({
-      first_name: profile.first_name,
-      last_name: profile.last_name,
-      phone: profile.phone
-    }).eq('id', profile.id);
-    
+    await storeRequest('profile', 'update', { payload: profile });
     setSaving(false);
     alert('Admin profile saved successfully.');
   };
@@ -63,11 +41,11 @@ export default function AdminProfile() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div>
               <label style={{ display: 'block', marginBottom: '8px' }}>First Name</label>
-              <input type="text" value={profile.first_name || ''} onChange={e => setProfile({...profile, first_name: e.target.value})} className="form-input full-width" required />
+              <input type="text" value={profile.first_name || ''} onChange={(e) => setProfile({ ...profile, first_name: e.target.value })} className="form-input full-width" required />
             </div>
             <div>
               <label style={{ display: 'block', marginBottom: '8px' }}>Last Name</label>
-              <input type="text" value={profile.last_name || ''} onChange={e => setProfile({...profile, last_name: e.target.value})} className="form-input full-width" required />
+              <input type="text" value={profile.last_name || ''} onChange={(e) => setProfile({ ...profile, last_name: e.target.value })} className="form-input full-width" required />
             </div>
           </div>
           <div>
@@ -76,9 +54,8 @@ export default function AdminProfile() {
           </div>
           <div>
             <label style={{ display: 'block', marginBottom: '8px' }}>Phone Number</label>
-            <input type="text" value={profile.phone || ''} onChange={e => setProfile({...profile, phone: e.target.value})} className="form-input full-width" />
+            <input type="text" value={profile.phone || ''} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="form-input full-width" />
           </div>
-
           <button type="submit" disabled={saving} className="btn-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '16px', marginTop: '16px' }}>
             <Save size={18} /> {saving ? 'Saving...' : 'Save Profile'}
           </button>

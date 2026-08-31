@@ -17,6 +17,10 @@ export type Product = {
   isNew: boolean;
   isBestseller: boolean;
   label: string;
+  published?: boolean;
+  isFeatured?: boolean;
+  createdAt?: string;
+  stock?: Record<string, number>;
 };
 
 export type Coupon = {

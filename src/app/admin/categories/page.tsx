@@ -1,61 +1,32 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { createClient } from '@/utils/supabase/client';
+import { useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
+import { storeRequest } from '@/lib/storeClient';
+import type { StoreCategory } from '@/lib/db';
+
+const emptyForm = { id: '', name: '', slug: '', description: '', is_active: true };
 
 export default function AdminCategories() {
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [formData, setFormData] = useState({ id: '', name: '', slug: '', description: '', is_active: true });
-
-  const supabase = createClient();
-
-  useEffect(() => {
-    loadCategories();
-  }, []);
+  const [formData, setFormData] = useState(emptyForm);
 
   async function loadCategories() {
     setLoading(true);
-    const { data } = await supabase.from('categories').select('*').order('created_at', { ascending: true });
-    if (data) setCategories(data);
+    const res = await storeRequest<{ data: StoreCategory[] }>('categories', 'list');
+    setCategories(res.data || []);
     setLoading(false);
   }
 
+  useEffect(() => { loadCategories(); }, []);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.id) {
-      // Update
-      await supabase.from('categories').update({
-        name: formData.name,
-        slug: formData.slug,
-        description: formData.description,
-        is_active: formData.is_active
-      }).eq('id', formData.id);
-    } else {
-      // Create
-      await supabase.from('categories').insert([{
-        name: formData.name,
-        slug: formData.slug,
-        description: formData.description,
-        is_active: formData.is_active
-      }]);
-    }
+    await storeRequest('categories', formData.id ? 'update' : 'create', { id: formData.id, payload: formData });
     setIsFormOpen(false);
-    setFormData({ id: '', name: '', slug: '', description: '', is_active: true });
+    setFormData(emptyForm);
     loadCategories();
-  };
-
-  const handleEdit = (cat: any) => {
-    setFormData(cat);
-    setIsFormOpen(true);
-  };
-
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this category?')) {
-      await supabase.from('categories').delete().eq('id', id);
-      loadCategories();
-    }
   };
 
   return (
@@ -65,7 +36,7 @@ export default function AdminCategories() {
           <h1>Categories</h1>
           <p>Manage product categories</p>
         </div>
-        <button className="btn-primary" onClick={() => { setFormData({ id: '', name: '', slug: '', description: '', is_active: true }); setIsFormOpen(true); }}>
+        <button className="btn-primary" onClick={() => { setFormData(emptyForm); setIsFormOpen(true); }}>
           <Plus size={16} /> Add Category
         </button>
       </div>
@@ -75,12 +46,12 @@ export default function AdminCategories() {
           <h2 style={{ fontSize: '1.2rem', marginBottom: '16px' }}>{formData.id ? 'Edit Category' : 'New Category'}</h2>
           <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              <input type="text" placeholder="Name" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} required className="form-input" />
-              <input type="text" placeholder="Slug" value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value })} required className="form-input" />
+              <input type="text" placeholder="Name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value, slug: formData.id ? formData.slug : e.target.value.toLowerCase().replace(/\s+/g, '-') })} required className="form-input" />
+              <input type="text" placeholder="Slug" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} required className="form-input" />
             </div>
-            <textarea placeholder="Description" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} className="form-input" rows={3}></textarea>
+            <textarea placeholder="Description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="form-input" rows={3} />
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <input type="checkbox" checked={formData.is_active} onChange={e => setFormData({ ...formData, is_active: e.target.checked })} /> Active
+              <input type="checkbox" checked={formData.is_active} onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })} /> Active
             </label>
             <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
               <button type="submit" className="btn-primary">Save</button>
@@ -91,9 +62,7 @@ export default function AdminCategories() {
       )}
 
       <div className="admin-table-container">
-        {loading ? (
-          <div style={{ padding: '32px', textAlign: 'center' }}>Loading...</div>
-        ) : (
+        {loading ? <div style={{ padding: '32px', textAlign: 'center' }}>Loading...</div> : (
           <table className="admin-table">
             <thead>
               <tr>
@@ -104,7 +73,7 @@ export default function AdminCategories() {
               </tr>
             </thead>
             <tbody>
-              {categories.map(cat => (
+              {categories.map((cat) => (
                 <tr key={cat.id}>
                   <td>{cat.name}</td>
                   <td>{cat.slug}</td>
@@ -115,16 +84,14 @@ export default function AdminCategories() {
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '12px' }}>
-                      <button onClick={() => handleEdit(cat)} style={{ color: 'var(--silver)', background: 'none', border: 'none', cursor: 'pointer' }}><Edit2 size={16} /></button>
-                      <button onClick={() => handleDelete(cat.id)} style={{ color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer' }}><Trash2 size={16} /></button>
+                      <button onClick={() => { setFormData(cat); setIsFormOpen(true); }} style={{ color: 'var(--silver)', background: 'none', border: 'none', cursor: 'pointer' }}><Edit2 size={16} /></button>
+                      <button onClick={async () => { if (confirm('Delete this category?')) { await storeRequest('categories', 'delete', { id: cat.id }); loadCategories(); } }} style={{ color: 'var(--red)', background: 'none', border: 'none', cursor: 'pointer' }}><Trash2 size={16} /></button>
                     </div>
                   </td>
                 </tr>
               ))}
               {categories.length === 0 && (
-                <tr>
-                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--ash)', padding: '32px' }}>No categories found.</td>
-                </tr>
+                <tr><td colSpan={4} style={{ textAlign: 'center', color: 'var(--ash)', padding: '32px' }}>No categories found.</td></tr>
               )}
             </tbody>
           </table>
