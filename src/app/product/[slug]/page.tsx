@@ -3,7 +3,7 @@ import { useState, use, useEffect } from 'react';
 import '../product.css';
 import { Heart, Minus, Plus, Share2 } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@/utils/supabase/client';
 import Link from 'next/link';
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -15,10 +15,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const [openAccordion, setOpenAccordion] = useState<string | null>('details');
   const { addItem } = useCartStore();
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const supabase = createClient();
 
   useEffect(() => {
     async function loadProduct() {

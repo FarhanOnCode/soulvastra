@@ -4,7 +4,7 @@ import '@/app/shop/shop.css';
 import { Filter, ChevronDown, Search as SearchIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, Suspense } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@/utils/supabase/client';
 
 function SearchResults() {
   const searchParams = useSearchParams();
@@ -12,10 +12,7 @@ function SearchResults() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const supabase = createClient();
 
   useEffect(() => {
     async function doSearch() {

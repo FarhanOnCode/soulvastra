@@ -1,15 +1,9 @@
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import { createClient } from '@/utils/supabase/server';
 import Link from 'next/link';
 import { Eye, Edit } from 'lucide-react';
 
 export default async function AdminOrders() {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { get(name: string) { return cookieStore.get(name)?.value; } } }
-  );
+  const supabase = await createClient();
 
   let orders = [
     { id: '1', order_number: 'NT-10482', customer: 'Aryan Sharma', date: '2026-08-14', status: 'Processing', total: 1299 },

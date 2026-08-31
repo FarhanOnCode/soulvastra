@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Plus, Edit, Trash2, Search } from 'lucide-react';
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@/utils/supabase/client';
 import { useEffect, useState } from 'react';
 import '../admin.css';
 
@@ -11,10 +11,7 @@ export default function AdminProducts() {
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const supabase = createClient();
 
   const loadProducts = async () => {
     setLoading(true);

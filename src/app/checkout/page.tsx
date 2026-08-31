@@ -3,7 +3,7 @@ import { useState, useRef } from 'react';
 import { useCartStore } from '@/store/cartStore';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@/utils/supabase/client';
 import './checkout.css';
 
 export default function CheckoutPage() {
@@ -18,10 +18,7 @@ export default function CheckoutPage() {
   const formRef = useRef<HTMLFormElement>(null);
 
   const router = useRouter();
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const supabase = createClient();
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shipping = subtotal >= 999 ? 0 : 100;

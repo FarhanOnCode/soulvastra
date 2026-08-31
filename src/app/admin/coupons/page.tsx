@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@/utils/supabase/client';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 
 export default function AdminCoupons() {
@@ -9,10 +9,7 @@ export default function AdminCoupons() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formData, setFormData] = useState({ id: '', code: '', discount_type: 'PERCENTAGE', discount_value: '', min_order_value: '', is_active: true });
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const supabase = createClient();
 
   useEffect(() => {
     loadCoupons();

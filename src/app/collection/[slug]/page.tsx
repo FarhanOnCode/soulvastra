@@ -3,7 +3,7 @@ import Link from 'next/link';
 import '@/app/shop/shop.css';
 import { Filter, ChevronDown } from 'lucide-react';
 import { use, useEffect, useState } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@/utils/supabase/client';
 
 const COLLECTION_IMAGES = [
   'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=500&q=85',
@@ -20,10 +20,7 @@ export default function CollectionPage({ params }: { params: Promise<{ slug: str
   const [collectionName, setCollectionName] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const supabase = createClient();
 
   useEffect(() => {
     async function load() {
