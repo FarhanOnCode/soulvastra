@@ -5,6 +5,7 @@ import db from './db.js';
 
 const require = createRequire(import.meta.url);
 const nodemailer = require('nodemailer');
+const resendApiKey = process.env.RESEND_API_KEY;
 
 // ─── Transporter ─────────────────────────────────────────────────────────────
 
@@ -33,6 +34,10 @@ try {
   transporter = createTransporter();
 } catch (err) {
   console.warn('[email] Could not create transporter:', err.message);
+}
+
+export function canSendEmail() {
+  return Boolean(resendApiKey || transporter);
 }
 
 // ─── Branded HTML Template ───────────────────────────────────────────────────
@@ -117,14 +122,13 @@ export function emailTemplate({ title, preheader = '', body, ctaText, ctaUrl }) 
 // ─── Core Send Function ───────────────────────────────────────────────────────
 
 /**
- * Send an email. Falls back to console in development if SMTP is unconfigured.
- * Logs to notifications table.
+ * Send an email and record delivery status. Verification codes are excluded from the audit body.
  *
- * @param {{ to: string, subject: string, html: string, text?: string }} opts
- * @returns {Promise<void>}
+ * @param {{ to: string, subject: string, html: string, text?: string, sensitive?: boolean }} opts
+ * @returns {Promise<boolean>}
  */
-export async function sendEmail({ to, subject, html, text }) {
-  const from = process.env.EMAIL_FROM || 'The Soul Vastra <orders@thesoulvastra.com>';
+export async function sendEmail({ to, subject, html, text, sensitive = false }) {
+  const from = process.env.EMAIL_FROM || process.env.FROM_EMAIL || 'The Soul Vastra <orders@thesoulvastra.com>';
   const replyTo = process.env.EMAIL_REPLY_TO || 'support@thesoulvastra.com';
 
   // Log to notifications table
@@ -133,34 +137,45 @@ export async function sendEmail({ to, subject, html, text }) {
     db.prepare(`
       INSERT INTO notifications (id, type, channel, recipient, subject, body, status, created_at)
       VALUES (?, 'transactional', 'email', ?, ?, ?, 'pending', datetime('now'))
-    `).run(notifId, to, subject, html);
+    `).run(notifId, to, sensitive ? 'Verification code' : subject, sensitive ? null : html);
   } catch (dbErr) {
     console.warn('[email] Could not log notification:', dbErr.message);
   }
 
-  if (!transporter) {
+  if (!canSendEmail()) {
     if (process.env.NODE_ENV !== 'production') {
       console.log('\n════════════════════════════════════════');
-      console.log('[email:DEV] SMTP not configured — logging email to console');
+      console.log('[email:DEV] Email delivery is unconfigured — logging email to console');
       console.log(`  To:      ${to}`);
       console.log(`  Subject: ${subject}`);
       console.log(`  Body preview: ${(text || html).slice(0, 200)}…`);
       console.log('════════════════════════════════════════\n');
       _markNotifSent(notifId);
-    } else {
-      console.error('[email] SMTP transporter not configured in production!');
-      _markNotifError(notifId, 'SMTP not configured');
+      return true;
     }
-    return;
+    _markNotifError(notifId, 'Email delivery is unconfigured');
+    return false;
   }
 
   try {
-    await transporter.sendMail({ from, replyTo, to, subject, html, text });
+    if (resendApiKey) {
+      const result = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, reply_to: replyTo, to: [to], subject, html, text }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!result.ok) throw new Error(`Resend returned HTTP ${result.status}`);
+    } else {
+      await transporter.sendMail({ from, replyTo, to, subject, html, text });
+    }
     _markNotifSent(notifId);
+    return true;
   } catch (err) {
-    console.error('[email] Send failed:', err.message);
-    _markNotifError(notifId, err.message);
-    // Don't throw — email failures should not crash the request
+    const reason = sensitive ? 'Verification email delivery failed' : err.message;
+    console.error('[email] Send failed:', reason);
+    _markNotifError(notifId, reason);
+    return false;
   }
 }
 
@@ -191,7 +206,7 @@ export async function sendOTPEmail(email, otp, name) {
     preheader: `Your Soul Vastra OTP is ${otp}`,
     body: `
       <p>${greeting}</p>
-      <p>Use the code below to verify your identity. This code is valid for <strong>10 minutes</strong> and can only be used once.</p>
+      <p>Use the code below to verify your identity. This code is valid for <strong>5 minutes</strong> and can only be used once.</p>
       <div style="text-align:center;margin:36px 0;">
         <div style="background:#0a0a0a;border:1px solid #C4151C;display:inline-block;
                     padding:20px 48px;letter-spacing:12px;font-size:36px;
@@ -203,11 +218,12 @@ export async function sendOTPEmail(email, otp, name) {
     `
   });
 
-  await sendEmail({
+  return sendEmail({
     to: email,
     subject: `${otp} is your Soul Vastra verification code`,
     html,
-    text: `${greeting}\n\nYour Soul Vastra verification code is: ${otp}\n\nThis code expires in 10 minutes.\n\nIf you did not request this, ignore this email.`
+    text: `${greeting}\n\nYour Soul Vastra verification code is: ${otp}\n\nThis code expires in 5 minutes.\n\nIf you did not request this, ignore this email.`,
+    sensitive: true
   });
 }
 

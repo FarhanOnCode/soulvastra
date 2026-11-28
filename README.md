@@ -47,6 +47,8 @@ Set `SESSION_SECRET`, `ADMIN_JWT_SECRET`, `CUSTOMER_JWT_SECRET`, and `OTP_PEPPER
 
 On a Docker host with a single persistent volume, set `STORAGE_DIR` to its mount path. SQLite, runtime uploads, and backups are written there. The bundled catalog seeds remain in the image, so the server can seed a fresh database at startup. Point the service health check at `/api/health`.
 
+Railway plans with SMTP blocked can use `RESEND_API_KEY` and a verified sender address in `FROM_EMAIL`. The app uses Resend over HTTPS when configured.
+
 ## Vercel
 
 Vercel builds the Vite storefront and forwards `/api` and `/uploads` to the Express service. Set `BACKEND_ORIGIN` in the Vercel environment to the service's HTTPS origin after starting the service with persistent storage. Check that the origin serves `/api/health` and `/api/products` before deploying the storefront.

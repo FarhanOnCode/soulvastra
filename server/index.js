@@ -446,6 +446,9 @@ app.post('/api/auth/otp/send', middleware.otpSendLimiter, async (req, res) => {
   if (!email || typeof email !== 'string' || !email.includes('@')) {
     return res.status(400).json({ error: 'Please provide a valid email address.' });
   }
+  if (process.env.NODE_ENV === 'production' && !emailService.canSendEmail()) {
+    return res.status(503).json({ error: 'Verification emails are temporarily unavailable.' });
+  }
 
   const cleanEmail = email.trim().toLowerCase();
 
@@ -485,17 +488,10 @@ app.post('/api/auth/otp/send', middleware.otpSendLimiter, async (req, res) => {
     VALUES (?, ?, ?, ?, 0, 0, ?)
   `).run(challengeId, cleanEmail, codeHash, expiresAt, now);
 
-  // Send branded transactional email
-  try {
-    await emailService.sendOTPEmail(cleanEmail, otp);
-  } catch (err) {
-    console.error('[auth] Failed to deliver OTP email:', err.message);
+  if (!await emailService.sendOTPEmail(cleanEmail, otp)) {
+    db.prepare('UPDATE otp_challenges SET used = 1 WHERE id = ?').run(challengeId);
+    return res.status(503).json({ error: 'Verification email could not be sent. Please try again.' });
   }
-
-  // In development, also output to console for instant developer convenience
-  console.log(`\n======================================================`);
-  console.log(`[AUTH OTP GENERATED] Email: ${cleanEmail} | OTP Code: ${otp}`);
-  console.log(`======================================================\n`);
 
   res.json({
     success: true,

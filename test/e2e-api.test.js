@@ -54,7 +54,9 @@ async function runTests() {
       OTP_PEPPER: testOtpPepper,
       RAZORPAY_KEY_ID: '',
       RAZORPAY_KEY_SECRET: '',
-      RAZORPAY_WEBHOOK_SECRET: testWebhookSecret
+      RAZORPAY_WEBHOOK_SECRET: testWebhookSecret,
+      RESEND_API_KEY: '',
+      SMTP_HOST: ''
     }
   });
 
@@ -114,6 +116,8 @@ async function runTests() {
       const challenge = db.prepare('SELECT * FROM otp_challenges WHERE email = ? AND used = 0').get(testEmail);
       assert.ok(challenge, 'Challenge record must exist in SQLite database');
       assert.ok(challenge.code_hash, 'Code hash must be non-empty');
+      const notification = db.prepare('SELECT subject, body FROM notifications WHERE recipient = ?').get(testEmail);
+      assert.deepStrictEqual(notification, { subject: 'Verification code', body: null });
     });
 
     // 4. Rate-limit / Cooldown check
