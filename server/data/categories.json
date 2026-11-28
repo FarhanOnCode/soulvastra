@@ -1,0 +1,44 @@
+[
+  {
+    "id": "cat_all",
+    "slug": "all",
+    "name": "All Collection",
+    "description": "Complete 2026 Haute Streetwear Archive.",
+    "displayOrder": 1
+  },
+  {
+    "id": "cat_oversized",
+    "slug": "oversized-tees",
+    "name": "Oversized T-Shirts",
+    "description": "280 GSM Heavyweight Boxy Silhouettes & Drop-Shoulder Tees.",
+    "displayOrder": 2
+  },
+  {
+    "id": "cat_hoodies",
+    "slug": "hoodies",
+    "name": "420 GSM Hoodies",
+    "description": "Double-ply structured winter loopback French Terry hoodies.",
+    "displayOrder": 3
+  },
+  {
+    "id": "cat_graphics",
+    "slug": "graphic-tees",
+    "name": "Graphic T-Shirts",
+    "description": "High-density plastisol, puff & metallic foil streetwear tees.",
+    "displayOrder": 4
+  },
+  {
+    "id": "cat_sweatshirts",
+    "slug": "sweatshirts",
+    "name": "Sweatshirts & Acid Wash",
+    "description": "380 GSM stone and acid-washed vintage crewnecks & pullovers.",
+    "displayOrder": 5
+  },
+  {
+    "id": "cat_essentials",
+    "slug": "essentials",
+    "name": "Streetwear Essentials",
+    "description": "Distressed tanks, raw-cut layers, and minimalist staples.",
+    "displayOrder": 6
+  }
+]

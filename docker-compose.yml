@@ -1,0 +1,36 @@
+services:
+  soul-vastra-storefront:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: soul_vastra_app
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in your environment}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?Set ADMIN_JWT_SECRET in your environment}
+      CUSTOMER_JWT_SECRET: ${CUSTOMER_JWT_SECRET:?Set CUSTOMER_JWT_SECRET in your environment}
+      OTP_PEPPER: ${OTP_PEPPER:?Set OTP_PEPPER in your environment}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      FROM_EMAIL: ${FROM_EMAIL:-concierge@thesoulvastra.com}
+    volumes:
+      # Persistent SQLite database storage
+      - soul_vastra_db:/app/server/data
+      # Persistent garment image uploads
+      - soul_vastra_uploads:/app/public/uploads
+      # Automated database backups
+      - soul_vastra_backups:/app/backups
+
+volumes:
+  soul_vastra_db:
+  soul_vastra_uploads:
+  soul_vastra_backups:

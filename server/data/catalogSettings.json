@@ -1,0 +1,20 @@
+{
+  "heading": "The Collection Rail",
+  "subtitle": "INTERACTIVE CLOTHING RAIL",
+  "description": "Crafted in heavyweight loopback. Made to endure.",
+  "productOrder": [
+    "TSV-618",
+    "TSV-173",
+    "TSV-001",
+    "TSV-002",
+    "TSV-003",
+    "TSV-004",
+    "TSV-005",
+    "TSV-006"
+  ],
+  "railStyle": "straight",
+  "defaultCategory": "all",
+  "showStockBadge": true,
+  "imageScale": 100,
+  "imageFit": "contain"
+}

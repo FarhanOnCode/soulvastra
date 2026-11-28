@@ -1,42 +1,85 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
+# Logs & caches
+logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+.cache
+coverage
 
-# env files (can opt-in for committing if needed)
-.env*
+# Diagnostic and build info
+*.tsbuildinfo
+
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Production build outputs
+dist
+dist-ssr
+*.local
+
+# Database & backups (never commit local/customer data)
+server/data/*.db
+server/data/*.db-wal
+server/data/*.db-shm
+server/data/*.sqlite
+server/data/*.sqlite3
+*.sqlite
+*.sqlite3
+*.db
+backups/
+
+# Sensitive credentials, admin hashes & customer PII
+server/data/admin.json
+server/data/orders.json
+**/credentials*.json
+*.pem
+*.key
+
+# Environment variables & secrets
+.env
+.env.*
 !.env.example
 
-# vercel
-.vercel
+# Temporary & runtime upload directories
+*.tmp
+*.temp
+/uploads
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/tsv_01_1795362397490_a42617a4.jpg
+!public/uploads/tsv_Black_T-Shirt_with_Veni_Vidi_Vici_Print_1792918624327_cabc38ab.png
+!public/uploads/tsv_car_1795362404999_ca332a21.jpg
+!public/uploads/tsv_gun_1795362400723_03b7e728.jpeg
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Local-only design references, not used by the app at runtime
+/ref_frames/
+/clean_hero_bg.jpg
+/clean_hero_bg_v2.jpg
+/d2.mp4
+/design.mp4
+/The soul vastra.jpeg
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor directories
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
