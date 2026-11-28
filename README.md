@@ -50,3 +50,5 @@ On a Docker host with a single persistent volume, set `STORAGE_DIR` to its mount
 ## Vercel
 
 Vercel builds the Vite storefront and forwards `/api` and `/uploads` to the Express service. Set `BACKEND_ORIGIN` in the Vercel environment to the service's HTTPS origin after starting the service with persistent storage. Check that the origin serves `/api/health` and `/api/products` before deploying the storefront.
+
+Without `BACKEND_ORIGIN`, Vercel can build the storefront for review and API requests return HTTP 503. Keep production builds staged until a new build points to the verified backend.
