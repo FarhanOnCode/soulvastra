@@ -14,6 +14,7 @@ import * as middleware from './middleware.js';
 import * as emailService from './email.js';
 import { payments } from './payments.js';
 import { runMigration } from './migrate.js';
+import { legacyAdminPath, storageDir, uploadsDir } from './storage.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,7 +63,7 @@ app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
 // ─── Static Uploads Directory ────────────────────────────────────────────────
 const publicUploadsDir = path.join(rootDir, 'public', 'uploads');
-const uploadsDir = path.join(rootDir, 'uploads');
+const uploadDestination = storageDir ? uploadsDir : publicUploadsDir;
 
 if (!fs.existsSync(publicUploadsDir)) fs.mkdirSync(publicUploadsDir, { recursive: true });
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
@@ -72,7 +73,7 @@ app.use('/uploads', express.static(uploadsDir));
 
 // ─── Multer Photo Uploader ───────────────────────────────────────────────────
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, publicUploadsDir),
+  destination: (req, file, cb) => cb(null, uploadDestination),
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     const cleanName = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1398,7 +1399,7 @@ app.post('/api/admin/login', middleware.adminLoginLimiter, async (req, res) => {
     isPasswordValid = await auth.verifyPassword(password, admin.password_hash);
   } else {
     // Legacy scrypt fallback
-    const legacyAdmin = JSON.parse(fs.readFileSync(path.join(rootDir, 'server', 'data', 'admin.json'), 'utf8'));
+    const legacyAdmin = JSON.parse(fs.readFileSync(legacyAdminPath, 'utf8'));
     if (legacyAdmin && legacyAdmin.salt && legacyAdmin.hash) {
       const hash = crypto.scryptSync(password, legacyAdmin.salt, 64).toString('hex');
       isPasswordValid = crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(legacyAdmin.hash));
@@ -1899,10 +1900,12 @@ app.post('/api/upload', middleware.adminAuth, upload.array('photos', 8), (req, r
   }
 
   const uploaded = req.files.map(file => {
-    // Also copy to root uploads for dual-path availability
-    try {
-      fs.copyFileSync(file.path, path.join(uploadsDir, file.filename));
-    } catch {}
+    if (uploadDestination !== uploadsDir) {
+      // Preserve the local upload mirror when STORAGE_DIR is unset.
+      try {
+        fs.copyFileSync(file.path, path.join(uploadsDir, file.filename));
+      } catch {}
+    }
 
     return {
       filename: file.filename,
@@ -2093,7 +2096,7 @@ app.put('/api/admin/credentials', middleware.adminAuth, async (req, res) => {
   if (admin.password_hash.startsWith('$2')) {
     isValid = await auth.verifyPassword(currentPassword, admin.password_hash);
   } else {
-    const legacyAdmin = JSON.parse(fs.readFileSync(path.join(rootDir, 'server', 'data', 'admin.json'), 'utf8'));
+    const legacyAdmin = JSON.parse(fs.readFileSync(legacyAdminPath, 'utf8'));
     if (legacyAdmin && legacyAdmin.salt && legacyAdmin.hash) {
       const hash = crypto.scryptSync(currentPassword, legacyAdmin.salt, 64).toString('hex');
       isValid = crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(legacyAdmin.hash));

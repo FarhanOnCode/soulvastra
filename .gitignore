@@ -20,6 +20,7 @@ node_modules
 # Production build outputs
 dist
 dist-ssr
+.vercel/
 *.local
 
 # Database & backups (never commit local/customer data)

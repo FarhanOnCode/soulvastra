@@ -7,23 +7,21 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import fs from 'fs';
 import db from './db.js';
+import { legacyAdminPath, seedDir } from './storage.js';
 
 const require = createRequire(import.meta.url);
 const { v4: uuidv4 } = require('uuid');
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const dataDir = path.join(__dirname, 'data');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function readJson(filename, defaultValue = null) {
-  const filePath = path.join(dataDir, filename);
+function readJson(filePath, defaultValue = null) {
   try {
     if (!fs.existsSync(filePath)) return defaultValue;
     return JSON.parse(fs.readFileSync(filePath, 'utf8'));
   } catch (err) {
-    console.warn(`[migrate] Could not read ${filename}:`, err.message);
+    console.warn(`[migrate] Could not read ${path.basename(filePath)}:`, err.message);
     return defaultValue;
   }
 }
@@ -37,7 +35,7 @@ function stringify(value) {
 // ─── Migrate Categories ───────────────────────────────────────────────────────
 
 function migrateCategories() {
-  const categories = readJson('categories.json', []);
+  const categories = readJson(path.join(seedDir, 'categories.json'), []);
   if (!categories.length) {
     console.log('[migrate] categories.json is empty — skipping categories.');
     return 0;
@@ -75,7 +73,7 @@ function migrateCategories() {
 // ─── Migrate Products ─────────────────────────────────────────────────────────
 
 function migrateProducts() {
-  const products = readJson('products.json', []);
+  const products = readJson(path.join(seedDir, 'products.json'), []);
   if (!products.length) {
     console.log('[migrate] products.json is empty — skipping products.');
     return 0;
@@ -206,7 +204,7 @@ function migrateProducts() {
 // ─── Migrate Admin User ───────────────────────────────────────────────────────
 
 function migrateAdmin() {
-  const admin = readJson('admin.json', null);
+  const admin = readJson(legacyAdminPath);
   if (!admin) {
     console.log('[migrate] admin.json not found — skipping admin user.');
     return 0;
@@ -248,7 +246,7 @@ function migrateAdmin() {
 // ─── Seed Store Settings ──────────────────────────────────────────────────────
 
 function seedStoreSettings() {
-  const settings = readJson('storeSettings.json', {});
+  const settings = readJson(path.join(seedDir, 'storeSettings.json'), {});
   const entries = Object.entries(settings);
   if (!entries.length) {
     console.log('[migrate] storeSettings.json is empty — skipping store settings.');
@@ -275,7 +273,7 @@ function seedStoreSettings() {
 // ─── Seed Catalog Settings as Content Sections ───────────────────────────────
 
 function seedCatalogSettings() {
-  const settings = readJson('catalogSettings.json', {});
+  const settings = readJson(path.join(seedDir, 'catalogSettings.json'), {});
   const entries = Object.entries(settings);
   if (!entries.length) {
     console.log('[migrate] catalogSettings.json is empty — skipping content sections.');

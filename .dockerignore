@@ -22,6 +22,8 @@ The soul vastra.jpeg
 server/data/*.db
 server/data/*.db-wal
 server/data/*.db-shm
+server/data/admin.json
+server/data/orders.json
 public/uploads/*
 !public/uploads/tsv_01_1795362397490_a42617a4.jpg
 !public/uploads/tsv_Black_T-Shirt_with_Veni_Vidi_Vici_Print_1792918624327_cabc38ab.png

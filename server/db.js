@@ -3,24 +3,15 @@
 // Loaded by other CJS server modules; server/index.js (ESM) does not import this directly yet.
 
 import { createRequire } from 'module';
-import { fileURLToPath } from 'url';
 import path from 'path';
 import fs from 'fs';
+import { databasePath } from './storage.js';
 
 const require = createRequire(import.meta.url);
 const Database = require('better-sqlite3');
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Ensure the data directory exists
-const dataDir = path.join(__dirname, 'data');
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
-}
-
-const dbPath = path.join(dataDir, 'soul_vastra.db');
-const db = new Database(dbPath);
+fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+const db = new Database(databasePath);
 
 // Performance & safety settings
 db.pragma('journal_mode = WAL');   // Write-Ahead Logging for better concurrency
@@ -422,7 +413,7 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 `);
 
-console.log(`[db] SQLite database initialized → ${dbPath}`);
+console.log(`[db] SQLite database initialized → ${databasePath}`);
 
 // Idempotent column migrations for inventory & per-size blocking controls
 const productMigrations = [

@@ -1,14 +1,7 @@
 // scripts/backup-db.js — Automated SQLite WAL Backup Utility
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootDir = path.resolve(__dirname, '..');
-
-const dbPath = path.join(rootDir, 'server', 'data', 'soul_vastra.db');
-const backupsDir = path.join(rootDir, 'backups');
+import { backupsDir, databasePath as dbPath } from '../server/storage.js';
 
 if (!fs.existsSync(dbPath)) {
   console.error(`[BACKUP ERROR] Database file not found at ${dbPath}`);
